@@ -1,7 +1,6 @@
 -- Declare date range variables to filter data
-DECLARE start_date STRING DEFAULT '2024-01-01';
-DECLARE end_date STRING DEFAULT '2024-12-31';
-
+DECLARE start_date DATE DEFAULT DATE '2024-01-01';
+DECLARE end_date DATE DEFAULT DATE '2024-12-31';
 
 WITH FlatEvents AS (
     -- Flatten the main event-level data
