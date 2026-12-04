@@ -1,11 +1,21 @@
-Copyright (c) 2024 aliasoblomov
+MIT License
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this set of queries and associated documentation files (the "Query HandBook"), to use, copy, modify, merge, publish, and distribute the Queries without restriction, including without limitation the rights to sublicense and distribute modified versions, provided the following conditions are met:
+Copyright (c) 2024 Ali Izadi
 
-1. The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Queries.
-2. If you believe any query or part of the content in this repository violates copyright or intellectual property rights, please contact me immediately so the issue can be resolved appropriately.
-3. Any contributions to this repository, whether through pull requests or commits, must adhere to the standards outlined in the repository documentation (e.g., clear descriptions, use of redacted table names, and optional updates to the README).
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-THE QUERIES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE QUERIES OR THE USE OR OTHER DEALINGS IN THE QUERIES.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-This repository is open source and designed for collaboration. You are free to use, adapt, and distribute these queries as needed, with attribution where applicable. Contributions to enhance and expand this repository are welcome.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
