@@ -1,4 +1,6 @@
-Welcome to the **BigQuery-GA4-Queries** repository! This open-source collection is a curated set of SQL queries specifically designed for analyzing and extracting insights from **Google Analytics 4 (GA4)** exported data in BigQuery. Over years of working with GA4 data exports, these queries have become my go-to tools for daily reporting and analysis. Now, I’m making them available for everyone to use and adapt.
+# BigQuery GA4 Queries
+
+GoogleSQL examples for analyzing raw Google Analytics 4 events in BigQuery. The handbook covers event, session, user, ecommerce and consent queries. The administration, Search Console and Ads examples document their separate data inputs.
 
 <div align="center">
   <a href="https://postimg.cc/Th7X29xS">
@@ -9,9 +11,9 @@ Welcome to the **BigQuery-GA4-Queries** repository! This open-source collection 
 ## Table of Contents
 
 - [What’s Included?](#whats-included)
-- [How to Use👨‍🦯‍➡️](#how-to-use)
+- [How to use](#how-to-use)
 - [Quick Pull in BigQuery with BigFunctions](#quick-pull-in-bigquery-with-bigfunctions)
-- [Query Handbook📒](#query-handbook)
+- [Query handbook](#query-handbook)
   - [Event Scope](#event-scope)
   - [Session Scope](#session-scope)
   - [User Scope](#user-scope)
@@ -19,37 +21,60 @@ Welcome to the **BigQuery-GA4-Queries** repository! This open-source collection 
   - [Consent Mode](#consent-mode)
   - [BigQuery Administration](#bigquery-administration)
   - [Extras (SEO & Ads)](#extras-seo--ads)
-- [Collaboration Guidelines🤝](#collaboration-guidelines)
+- [Community Adoption](#community-adoption)
+- [Contribution guidelines](CONTRIBUTING.md)
 
 ## What’s Included?
 
-This repository contains a +65 diverse set of **ready-to-use and fully customizable queries**, grouped into logical folders for easier access and organization. Each query is designed to handle common and advanced use cases, from session analysis and ecommerce reporting to traffic attribution and user behavior exploration.
+The [query handbook](#query-handbook) lists the available GoogleSQL examples and their analysis scope.
 
 ## How to Use
 
-1. Replace placeholder project IDs and dataset names in each query with your specific BigQuery identifiers.
-2. Adjust the `DECLARE` statements at the beginning of each query to define your desired reporting dates.
-3. Run the queries in BigQuery to instantly generate reports tailored to your needs.
+1. Enable the [native GA4 BigQuery export](https://support.google.com/analytics/answer/9823238?hl=en) and confirm dates are available in `analytics_<property_id>.events_YYYYMMDD`. You need read access to the source dataset and BigQuery Job User on the project running the query.
+2. Open a query such as [daily transaction metrics](eCommerce/daily_transaction_metrics.sql). Replace its project and dataset placeholders and set the two inclusive date bounds.
+3. Check the estimated bytes and run it using GoogleSQL in the source dataset's location. Use one finalized day first, then expand the date range. Check [wildcard table guidance](https://docs.cloud.google.com/bigquery/docs/querying-wildcard-tables) when adapting a suffix filter.
 
-`Ensure you have active GA4 exports and BigQuery Admin access to a project—no prior SQL knowledge is required.`
+To inspect one day's raw event names before running the examples:
+
+```sql
+SELECT event_name, COUNT(*) AS events
+FROM `your-project.analytics_123456789.events_*`
+WHERE _TABLE_SUFFIX = '20250101'
+GROUP BY event_name
+ORDER BY events DESC;
+```
+
+[Export schema and update window](https://support.google.com/analytics/answer/7029846?hl=en) · [BigQuery IAM roles](https://docs.cloud.google.com/bigquery/docs/access-control)
+
+### Known limitations
+
+- The examples use exported events. GA4 reports can differ because of processing, reporting identity, attribution and consent modeling. Daily and intraday exports have different field availability, and the most recent daily tables can still receive late events.
+- [Flattened events](Event%20Scope/flatten_events.sql) multiply rows by the number of array combinations within each event. Use the original export or unnest only the needed array for event counts.
+- [Bounce rate](Session%20Scope/bounce_rate.sql) uses engagement observed within the scanned window and groups sessions by pages they touched on an event date. It can miss engagement outside that window. [Session purchase rate](Session%20Scope/session_conversion_rate.sql) counts sessions observed per report date with at least one purchase on that date.
+- [Traffic acquisition summary](Session%20Scope/traffic_acquisition_summary.sql) uses a first-observed-source heuristic with a Google Ads click ID override. For modern exports, review availability of `session_traffic_source_last_click` before using it as a different attribution method.
+- Use the companion [Python backfill](https://github.com/aliasoblomov/Backfill-GA4-to-BigQuery) or [n8n workflow](https://github.com/aliasoblomov/N8N-GA4-Backfill-Workflow) for aggregate reports from the Data API. Those tables cannot reconstruct raw exports for earlier dates.
+
+## Community Adoption
+
+BigFunctions documents that its `create_ga4_views` procedure copies queries from this repository into parameterized BigQuery table functions and credits Ali Izadi. [BigFunctions documentation](https://unytics.io/bigfunctions/bigfunctions/create_ga4_views/)
 
 ## Quick Pull in BigQuery with BigFunctions
 
-Easily query GA4 data in BigQuery using **[BigFunctions]([url](https://unytics.io/bigfunctions/bigfunctions/create_ga4_views/))**, a set of pre-built table functions that simplify data analysis. Follow these steps to set it up:
+Use the BigFunctions routine in the same location as the source and destination datasets. Example calls below use the US multi-region.
 
 ### **How to Use BigFunctions for GA4 Queries**
 1. **Create a Dataset**  
    Prepare a dataset to store table functions:
    ```sql
-   CREATE SCHEMA `your_project.ga4_bigquery_queries`;
+   CREATE SCHEMA `your-project.ga4_bigquery_queries`;
    ```
 
 2. **Generate Table Functions**  
    Run the `create_ga4_views` function to generate reusable table functions:  
    ```sql
    CALL bigfunctions.us.create_ga4_views(
-     'your_project.analytics_dataset',   -- Replace with GA4 dataset
-     'your_project.ga4_bigquery_queries' -- Destination for table functions
+     'your-project.analytics_123456789',   -- Replace with GA4 dataset
+     'your-project.ga4_bigquery_queries' -- Destination for table functions
    );
    ```
 
@@ -57,7 +82,7 @@ Easily query GA4 data in BigQuery using **[BigFunctions]([url](https://unytics.i
    Use the generated table functions to pull GA4 data with date ranges:  
    ```sql
    SELECT *
-   FROM `your_project.ga4_bigquery_queries`.event_scope__flatten_events('2024-11-01', '2024-12-01');
+   FROM `your-project.ga4_bigquery_queries`.event_scope__flatten_events('2024-11-01', '2024-12-01');
    ```
 
 ## Query Handbook
@@ -935,35 +960,4 @@ Aggregates search query performance by device type, including metrics like CTR a
 --- 
 ## Collaboration Guidelines
 
-This repository is open-source and welcomes contributions from the community. Below are the collaboration guidelines and standards to maintain consistency and usability.
-
----
-
-### **Contribution Standards**
-
-1. **Declare Date Ranges:**  
-   Always declare date ranges explicitly in the query using `DECLARE` statements for `start_date` and `end_date`. This makes the queries reusable and easy to customize for various date ranges.
-
-2. **Redacted Table References:**  
-   Use generic, redacted table names like `project.dataset.table_*` instead of specific project or dataset names. This ensures the query remains accessible and reusable across different environments.
-
-3. **Descriptive Commit Names and Messages:**  
-   - **Commit Name:** Provide a concise and meaningful name summarizing the query's purpose. For example, *"CTR vs. Position Correlation"*.
-   - **Commit Message:** Offer a detailed description of what the query does and its practical applications. If applicable, explain any specific features or optimizations added.
-
-   Example:
-   ```
-   Commit Name: "Daily CTR and Position Analysis"
-   Commit Message: 
-   - Computes daily CTR and position correlation from Search Console export.
-   - Identifies relationships between CTR and search positions.
-   - Includes declared date ranges and table placeholders.
-   ```
-
-4. **Update the README (Optional):**  
-   For significant new additions or updates, add the query details to the README file:
-   - **Description:** Provide a brief explanation of what the query does.
-   - **Applications:** Highlight the practical use cases.
-   - **Format:** Follow the structure and format of existing entries in the README.
-
-
+See [contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md), and the [MIT license](LICENSE).

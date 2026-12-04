@@ -1,52 +1,30 @@
--- Declare date range variables for filtering
 DECLARE start_date STRING DEFAULT '2024-01-01';
 DECLARE end_date STRING DEFAULT '2024-12-31';
 
-WITH session_counts AS (
-  -- Calculate the total number of sessions by event date
+WITH events AS (
   SELECT
-    PARSE_DATE('%Y%m%d', event_date) AS event_date, -- Convert event_date to DATE format
-    COUNT(DISTINCT CONCAT(
-      user_pseudo_id, 
-      CAST((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') AS STRING)
-    )) AS total_sessions
-  FROM 
-    `project.dataset.events_*` -- Replace with your own project and dataset ID
-  WHERE
-    _TABLE_SUFFIX BETWEEN REPLACE(start_date, '-', '') AND REPLACE(end_date, '-', '') -- Dynamic date filtering
-  GROUP BY 
-    event_date
+    PARSE_DATE('%Y%m%d', event_date) AS event_date,
+    user_pseudo_id,
+    (SELECT ep.value.int_value FROM UNNEST(event_params) AS ep WHERE ep.key = 'ga_session_id') AS ga_session_id,
+    event_name
+  FROM `project.dataset.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN REPLACE(start_date, '-', '') AND REPLACE(end_date, '-', '')
 ),
-
-converted_session_counts AS (
-  -- Calculate the number of converted sessions (purchase or add to cart) by event date
+session_days AS (
   SELECT
-    PARSE_DATE('%Y%m%d', event_date) AS event_date, -- Convert event_date to DATE format
-    COUNT(DISTINCT CONCAT(
-      user_pseudo_id, 
-     (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id'))) AS converted_sessions
-  FROM 
-    `project.dataset.events_*` -- Replace with your own project and dataset ID
-  WHERE
-    event_name IN ('purchase') 
-    AND _TABLE_SUFFIX BETWEEN REPLACE(start_date, '-', '') AND REPLACE(end_date, '-', '') -- Dynamic date filtering
-  GROUP BY 
-    event_date
+    event_date,
+    user_pseudo_id,
+    ga_session_id,
+    COUNTIF(event_name = 'purchase') > 0 AS purchased
+  FROM events
+  GROUP BY event_date, user_pseudo_id, ga_session_id
 )
-
--- Calculate session conversion rate by date
 SELECT
-  sc.event_date,
-  ROUND(
-    SAFE_DIVIDE(AVG(cs.converted_sessions), AVG(sc.total_sessions)) * 100, 3
-  ) AS session_conversion_rate -- Conversion rate as a percentage
-FROM 
-  session_counts sc
-LEFT JOIN 
-  converted_session_counts cs
-ON 
-  sc.event_date = cs.event_date
-GROUP BY 
-  sc.event_date
-ORDER BY 
-  sc.event_date ASC;
+  event_date,
+  ROUND(SAFE_DIVIDE(
+    COUNTIF(purchased AND user_pseudo_id IS NOT NULL AND ga_session_id IS NOT NULL),
+    COUNTIF(user_pseudo_id IS NOT NULL AND ga_session_id IS NOT NULL)
+  ) * 100, 3) AS session_conversion_rate
+FROM session_days
+GROUP BY event_date
+ORDER BY event_date;

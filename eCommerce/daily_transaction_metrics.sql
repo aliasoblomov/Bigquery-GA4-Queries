@@ -8,7 +8,9 @@ SELECT
 FROM
     `your-project-id.analytics_1234567890.events_*`  -- Replace with your project and dataset ID
 WHERE
-    event_date BETWEEN start_date AND end_date  -- Filter by date range
+    _TABLE_SUFFIX BETWEEN FORMAT_DATE('%Y%m%d', start_date) AND FORMAT_DATE('%Y%m%d', end_date)
+    AND event_date BETWEEN FORMAT_DATE('%Y%m%d', start_date) AND FORMAT_DATE('%Y%m%d', end_date)
+    AND event_name = 'purchase'  -- Filter by date range
     AND ecommerce.transaction_id IS NOT NULL  -- Ensure transactions are valid
 GROUP BY 
     event_date  -- Group by event date

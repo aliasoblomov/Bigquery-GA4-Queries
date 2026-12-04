@@ -1,53 +1,38 @@
--- Declare date range variables for filtering
 DECLARE start_date STRING DEFAULT '2024-01-01';
 DECLARE end_date STRING DEFAULT '2024-12-31';
 
-WITH total_sessions AS (
-  -- Calculate total sessions grouped by event date and page location
+WITH events AS (
   SELECT
     PARSE_DATE('%Y%m%d', event_date) AS event_date,
-    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_location') AS page_location,
-    COUNT(DISTINCT CONCAT(
-      user_pseudo_id, '-', 
-      (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id')
-    )) AS total_sessions
-  FROM
-    `project.dataset.events_*` -- Replace with your own project and dataset ID
-  WHERE
-    _TABLE_SUFFIX BETWEEN REPLACE(start_date, '-', '') AND REPLACE(end_date, '-', '') -- Dynamic date filtering
-  GROUP BY
-    event_date, page_location
+    user_pseudo_id,
+    (SELECT ep.value.int_value FROM UNNEST(event_params) AS ep WHERE ep.key = 'ga_session_id') AS ga_session_id,
+    (SELECT ep.value.string_value FROM UNNEST(event_params) AS ep WHERE ep.key = 'page_location') AS page_location,
+    EXISTS (
+      SELECT 1
+      FROM UNNEST(event_params) AS ep
+      WHERE ep.key IN ('session_engaged', 'is_engaged_session_event')
+        AND (ep.value.int_value = 1 OR ep.value.string_value = '1')
+    ) AS engagement_seen
+  FROM `project.dataset.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN REPLACE(start_date, '-', '') AND REPLACE(end_date, '-', '')
 ),
-
-session_engaged AS (
-  -- Calculate engaged sessions grouped by event date and page location
-  SELECT
-    PARSE_DATE('%Y%m%d', event_date) AS event_date,
-    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_location') AS page_location,
-    COUNT(DISTINCT CONCAT(
-      user_pseudo_id, '-', 
-      (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id')
-    )) AS session_engaged
-  FROM
-    `project.dataset.events_*` -- Replace with your own project and dataset ID
-  WHERE
-    _TABLE_SUFFIX BETWEEN REPLACE(start_date, '-', '') AND REPLACE(end_date, '-', '') -- Dynamic date filtering
-    AND (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'session_engaged') = 1
-  GROUP BY
-    event_date, page_location
+session_events AS (
+  -- An engagement marker on any scanned event applies to the whole session.
+  SELECT *,
+    LOGICAL_OR(engagement_seen) OVER (PARTITION BY user_pseudo_id, ga_session_id) AS engaged
+  FROM events
+  WHERE user_pseudo_id IS NOT NULL AND ga_session_id IS NOT NULL
+),
+page_sessions AS (
+  SELECT DISTINCT event_date, page_location, user_pseudo_id, ga_session_id, engaged
+  FROM session_events
 )
-
--- Calculate bounce rate by joining total sessions with engaged sessions
 SELECT
-  ts.event_date,
-  ts.page_location,
-  ts.total_sessions,
-  se.session_engaged,
-  ROUND(1 - SAFE_DIVIDE(se.session_engaged, ts.total_sessions), 2) AS bounce_rate
-FROM
-  total_sessions ts
-LEFT JOIN
-  session_engaged se
-USING (event_date, page_location)
-ORDER BY
-  ts.event_date, ts.page_location;
+  event_date,
+  page_location,
+  COUNT(*) AS total_sessions,
+  COUNTIF(engaged) AS session_engaged,
+  ROUND(1 - SAFE_DIVIDE(COUNTIF(engaged), COUNT(*)), 2) AS bounce_rate
+FROM page_sessions
+GROUP BY event_date, page_location
+ORDER BY event_date, page_location;
